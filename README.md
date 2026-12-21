@@ -19,11 +19,11 @@ Studs logs in with a **username and password**, like Waveform, so no emails are 
 In Supabase, go to **Authentication**, then **Sign In / Providers**, then **Email**,
 and turn **off "Confirm email"**.
 
-### 4. Add your keys
-Copy `.env.example` to `.env`. Then fill it in from Supabase: go to **Project Settings**,
-then **API**, and copy the **Project URL** and the **anon public** key.
+### 4. Keys
+The project URL and publishable key are already in `src/supabase.js`, so there's nothing to set up.
+(To use a different Supabase project, copy `.env.example` to `.env` and fill it in.)
 
-⚠️ Never use the `service_role` key in this app.
+⚠️ Never put the `sb_secret_` / `service_role` key in this app.
 
 ### 5. Run it
 ```bash

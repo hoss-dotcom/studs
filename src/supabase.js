@@ -1,11 +1,9 @@
 import { createClient } from '@supabase/supabase-js'
 
-const url = import.meta.env.VITE_SUPABASE_URL
-const key = import.meta.env.VITE_SUPABASE_ANON_KEY
-
-if (!url || !key) {
-  console.error('Missing Supabase keys! Copy .env.example to .env and fill it in.')
-}
+// The publishable key is safe to have in the app (Row Level Security protects the data).
+// NEVER put the sb_secret_ / service_role key here.
+const url = import.meta.env.VITE_SUPABASE_URL || 'https://luhinnrplueszxxilfnu.supabase.co'
+const key = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_iVWZDJ9p2v2rtyAmCfiF4g_YJ2eaU-L'
 
 export const supabase = createClient(url, key)
 
