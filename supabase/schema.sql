@@ -1,5 +1,6 @@
 -- =====================================================================
 -- Studs schema. Paste this whole file into Supabase > SQL Editor > Run.
+-- Safe to run more than once.
 -- =====================================================================
 
 -- ---------- Who is allowed in ----------
@@ -92,7 +93,7 @@ create trigger on_auth_user_created
 -- ---------- Channels ----------
 create table if not exists public.channels (
   id uuid primary key default gen_random_uuid(),
-  name text not null,
+  name text not null unique,
   emoji text default '💬',
   position int default 0,
   created_at timestamptz default now()
@@ -104,7 +105,7 @@ insert into public.channels (name, emoji, position) values
   ('building', '🧱', 2),
   ('bugs', '🐛', 3),
   ('memes', '😂', 4)
-on conflict do nothing;
+on conflict (name) do nothing;
 
 -- ---------- Messages ----------
 create table if not exists public.messages (
@@ -139,35 +140,51 @@ alter table public.stickers        enable row level security;
 
 -- (members and invite_codes have no policies, so the app can't read or edit them directly)
 
+drop policy if exists "members read profiles" on public.profiles;
 create policy "members read profiles" on public.profiles
   for select using (public.is_member());
+drop policy if exists "edit own profile" on public.profiles;
 create policy "edit own profile" on public.profiles
   for update using (public.is_member() and id = auth.uid());
 
+drop policy if exists "members read channels" on public.channels;
 create policy "members read channels" on public.channels
   for select using (public.is_member());
+drop policy if exists "members create channels" on public.channels;
 create policy "members create channels" on public.channels
   for insert with check (public.is_member());
 
+drop policy if exists "members read messages" on public.messages;
 create policy "members read messages" on public.messages
   for select using (public.is_member());
+drop policy if exists "members send messages" on public.messages;
 create policy "members send messages" on public.messages
   for insert with check (public.is_member() and user_id = auth.uid());
+drop policy if exists "delete own messages" on public.messages;
 create policy "delete own messages" on public.messages
   for delete using (public.is_member() and user_id = auth.uid());
 
+drop policy if exists "members read stickers" on public.stickers;
 create policy "members read stickers" on public.stickers
   for select using (public.is_member());
+drop policy if exists "members add stickers" on public.stickers;
 create policy "members add stickers" on public.stickers
   for insert with check (public.is_member() and created_by = auth.uid());
+drop policy if exists "delete own stickers" on public.stickers;
 create policy "delete own stickers" on public.stickers
   for delete using (public.is_member() and created_by = auth.uid());
 
 -- =====================================================================
 -- Realtime: push new messages/profile changes to everyone live
 -- =====================================================================
-alter publication supabase_realtime add table public.messages;
-alter publication supabase_realtime add table public.profiles;
+do $$ begin
+  alter publication supabase_realtime add table public.messages;
+exception when duplicate_object then null;
+end $$;
+do $$ begin
+  alter publication supabase_realtime add table public.profiles;
+exception when duplicate_object then null;
+end $$;
 
 -- =====================================================================
 -- Storage bucket for screenshots, gifs, stickers, avatars
@@ -176,7 +193,9 @@ insert into storage.buckets (id, name, public, file_size_limit)
 values ('uploads', 'uploads', true, 10485760) -- 10 MB per file
 on conflict (id) do nothing;
 
+drop policy if exists "members upload" on storage.objects;
 create policy "members upload" on storage.objects
   for insert with check (bucket_id = 'uploads' and public.is_member());
+drop policy if exists "members delete own uploads" on storage.objects;
 create policy "members delete own uploads" on storage.objects
   for delete using (bucket_id = 'uploads' and owner = auth.uid());
