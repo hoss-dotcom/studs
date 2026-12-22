@@ -11,8 +11,9 @@ export default function JoinScreen() {
   async function join(e) {
     e.preventDefault()
     setBusy(true); setError('')
-    const { data: ok } = await supabase.rpc('redeem_invite', { invite })
+    const { data: ok, error: err } = await supabase.rpc('redeem_invite', { invite })
     setBusy(false)
+    if (err) return setError('Couldn\'t check the code: ' + err.message)
     if (!ok) return setError("That invite code isn't valid.")
     window.dispatchEvent(new Event('studs-joined'))
   }

@@ -42,7 +42,13 @@ export default function Login() {
     if (pass !== pass2) return setError("Those passwords don't match.")
 
     setBusy('Checking…')
-    const { data: ok } = await supabase.rpc('invite_valid', { invite })
+    const { data: ok, error: invErr } = await supabase.rpc('invite_valid', { invite })
+    if (invErr) {
+      setBusy('')
+      return setError(/function|schema cache/i.test(invErr.message)
+        ? 'The database isn\'t set up yet. Run supabase/schema.sql in the Supabase SQL Editor.'
+        : 'Couldn\'t check the code: ' + invErr.message)
+    }
     if (!ok) { setBusy(''); return setError("That invite code isn't valid.") }
     const { data: taken } = await supabase.rpc('username_taken', { name })
     if (taken) { setBusy(''); return setError('That username is taken. Pick another one.') }

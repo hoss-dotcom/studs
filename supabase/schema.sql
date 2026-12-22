@@ -34,7 +34,8 @@ as $$
 begin
   if auth.uid() is null then return false; end if;
   if not exists (select 1 from public.invite_codes
-                 where code = upper(regexp_replace(invite, '[^A-Za-z0-9]', '', 'g'))) then
+                 where upper(regexp_replace(code, '[^A-Za-z0-9]', '', 'g'))
+                     = upper(regexp_replace(invite, '[^A-Za-z0-9]', '', 'g'))) then
     return false;
   end if;
   insert into public.members (user_id) values (auth.uid()) on conflict do nothing;
@@ -48,7 +49,8 @@ returns boolean
 language sql stable security definer set search_path = public
 as $$
   select exists (select 1 from public.invite_codes
-                 where code = upper(regexp_replace(invite, '[^A-Za-z0-9]', '', 'g')));
+                 where upper(regexp_replace(code, '[^A-Za-z0-9]', '', 'g'))
+                     = upper(regexp_replace(invite, '[^A-Za-z0-9]', '', 'g')));
 $$;
 
 -- Lets the sign-up screen say "that username is taken" before trying
