@@ -55,11 +55,14 @@ as $$
 $$;
 
 -- Lets the sign-up screen say "that username is taken" before trying
+-- (plpgsql, because the profiles table is created further down this file)
 create or replace function public.username_taken(name text)
 returns boolean
-language sql stable security definer set search_path = public
+language plpgsql stable security definer set search_path = public
 as $$
-  select exists (select 1 from public.profiles where lower(username) = lower(name));
+begin
+  return exists (select 1 from public.profiles where lower(username) = lower(name));
+end;
 $$;
 
 -- ---------- Profiles ----------
